@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="th">
+<head><meta charset="utf-8"><title>film</title></head>
+<body>
+<script type="module">
+import { film, createFilm, contentArea, sceneAt, drawWrapped } from "/web/runtime/film.js";
+import { TAU, clamp, lerp, smoothstep, Easing, createRng } from "/core/runtime/motion.js";
+
+const S = film.scenes;
+const st = await createFilm({
+  bg: "#2CC7B0",
+  captions: { bg: "rgba(22,42,60,0.88)", color: "#FFFFFF", accent: "#FFD24A" },
+  events: [
+    { t: 0.3, sfx: "stamp", gain: 0.6 },
+    ...S.slice(1).map((s) => ({ t: s.start, sfx: "whoosh", gain: 0.6 })),
+    { t: S[1].start + 1.2, sfx: "marker", gain: 0.6 },
+    { t: S[2].start + 0.8, sfx: "riser", gain: 0.5 },
+    { t: S[3].start + 1.4, sfx: "chime", gain: 0.6 },
+  ],
+});
+const c = st.ctx;
+const ink = "#1B2B3C", red = "#F0354F", yellow = "#FFD24A", white = "#FFFFFF", font = '"Film Thai", "Arial Black", Arial, sans-serif';
+
+const rng = createRng(12);
+const clouds = Array.from({ length: 9 }, () => ({ x: rng(), y: rng(), s: 0.6 + rng() * 0.9, v: 0.5 + rng() }));
+function blob(x, y, s, color) {
+  c.fillStyle = color;
+  c.beginPath();
+  for (const [dx, dy, r] of [[-90, 0, 46], [-30, -34, 62], [44, -20, 54], [100, 6, 38]]) { c.moveTo(x + dx * s + r * s, y + dy * s); c.arc(x + dx * s, y + dy * s, r * s, 0, TAU); }
+  c.roundRect(x - 136 * s, y, 274 * s, 46 * s, 23 * s);
+  c.fill();
+}
+function sky(t, speed, top, bottom) {
+  const g = c.createLinearGradient(0, 0, 0, st.H);
+  g.addColorStop(0, top); g.addColorStop(1, bottom);
+  c.fillStyle = g; c.fillRect(0, 0, st.W, st.H);
+  for (const k of clouds) {
+    const w = st.W + 500;
+    const x = ((((k.x * w - t * speed * k.v) % w) + w) % w) - 250;
+    blob(x, (0.1 + k.y * 0.62) * st.H, k.s, "rgba(255,255,255,.72)");
+  }
+}
+// Side view, nose to the right, about 640 px long at scale 1.
+function plane(x, y, s, tilt, t) {
+  c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s, s);
+  c.fillStyle = red; c.beginPath(); c.moveTo(-300, -20); c.lineTo(-352, -168); c.lineTo(-282, -168); c.lineTo(-190, -40); c.fill();
+  c.fillStyle = white; c.beginPath(); c.moveTo(-330, -14); c.quadraticCurveTo(-200, -66, 180, -66); c.quadraticCurveTo(300, -60, 336, -6); c.quadraticCurveTo(300, 52, 150, 56); c.lineTo(-130, 56); c.quadraticCurveTo(-270, 40, -330, -14); c.fill();
+  c.save(); c.clip(); c.fillStyle = "#D5E3EA"; c.fillRect(-340, 18, 700, 60); c.fillStyle = red; c.fillRect(-340, 12, 700, 10); c.restore();
+  c.fillStyle = ink; c.beginPath(); c.moveTo(236, -44); c.quadraticCurveTo(284, -34, 300, -18); c.lineTo(236, -18); c.fill();
+  for (let i = 0; i < 11; i++) { c.beginPath(); c.roundRect(-190 + i * 36, -38, 18, 26, 8); c.fill(); }
+  c.fillStyle = "#9FB6C4"; c.beginPath(); c.moveTo(90, 20); c.lineTo(-90, 132); c.lineTo(-160, 132); c.lineTo(-60, 20); c.fill();
+  c.fillStyle = yellow; c.beginPath(); c.roundRect(-46, 70, 122, 52, 24); c.fill();
+  c.fillStyle = ink; c.beginPath(); c.ellipse(74, 96, 9, 25, 0, 0, TAU); c.fill();
+  c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 7; c.lineCap = "round";
+  for (let i = 0; i < 4; i++) { const q = (t * 1.7 + i * 0.25) % 1; c.globalAlpha = 1 - q; c.beginPath(); c.moveTo(-70 - q * 260, 84 + i * 9); c.lineTo(-120 - q * 300, 84 + i * 9); c.stroke(); }
+  c.restore();
+}
+function arrow(x, y, len, w, color) {
+  const d = Math.sign(len), head = Math.min(Math.abs(len), w * 1.5);
+  if (Math.abs(len) < 4) return;
+  c.fillStyle = color; c.beginPath();
+  c.rect(x - w / 2, Math.min(y, y + len - d * head), w, Math.abs(len) - head); c.fill();
+  c.beginPath(); c.moveTo(x - w * 1.15, y + len - d * head); c.lineTo(x + w * 1.15, y + len - d * head); c.lineTo(x, y + len); c.fill();
+}
+function title(scene, local, area, color = ink) {
+  const f = Easing.easeOutCubic(local / 0.45);
+  const size = st.isPortrait ? 92 : 100;
+  return drawWrapped(st, scene.heading, area.left, area.top + size + 24 * (1 - f), area.w, { size, weight: 700, color, family: font, alpha: f, role: "title" });
+}
+
+function weight(t, { scene, local }, area) {
+  sky(t, 30, "#2CC7B0", "#8FE6D3");
+  const floor = area.bottom - 30;
+  c.fillStyle = "#5FD6C2"; c.fillRect(0, floor, st.W, st.H - floor);
+  title(scene, local, area, white);
+  const drop = 1 - Math.pow(1 - clamp(local / 0.35 + 0.6), 2);
+  const squash = Math.exp(-3 * local) * Math.sin(12 * local) * 14;
+  const x = area.cx + (st.isPortrait ? 0 : 60), k = st.isPortrait ? 1.1 : 1.35;
+  c.fillStyle = ink; c.beginPath(); c.roundRect(x - 420 * k * 0.8, floor - 74 + squash, 840 * k * 0.8, 74 - squash, 18); c.fill();
+  c.fillStyle = yellow; c.beginPath(); c.roundRect(x - 170, floor - 62 + squash, 340, 50, 10); c.fill();
+  const n = Math.round(lerp(0, 400, Easing.easeOutQuart((local - 0.1) / 1.6)));
+  st.drawText(`${n} ตัน`, x, floor - 36 + squash, { size: 42, weight: 700, align: "center", baseline: "middle", family: font, color: ink });
+  plane(x, lerp(floor - 420, floor - 74 - 134 * k, drop) + squash, k, 0.01 * Math.sin(t * 2), t);
+}
+
+function wing(t, { scene, local }, area) {
+  sky(t, 60, "#1B3C5A", "#2F7C94");
+  title(scene, local, area, white);
+  const x = area.cx, y = area.cy + 70, k = st.isPortrait ? 0.92 : 1.35, a = 0.2;
+  const bend = (px) => smoothstep(-280, 420, px);
+  c.lineCap = "round"; c.lineWidth = 9;
+  for (let row = 0; row < 9; row++) {
+    const off = (row - 4) * 58 + (row < 4 ? -46 : 46);
+    for (let i = 0; i < 7; i++) {
+      const q = (t * 0.42 + i / 7 + row * 0.037) % 1;
+      const px = lerp(-760, 820, q);
+      const at = (u) => y + k * (off - 44 * Math.exp(-((u + 60) ** 2) / 60000) * (row < 4 ? 1 : -0.3) + 250 * bend(u) * bend(u) * smoothstep(-0.2, 1.4, local));
+      c.globalAlpha = Math.sin(Math.PI * q) * 0.85; c.strokeStyle = row < 4 ? "#9BE9FF" : yellow;
+      c.beginPath(); for (let u = 0; u <= 6; u++) c.lineTo(x + k * (px + u * 17), at(px + u * 17)); c.stroke();
+    }
+  }
+  c.globalAlpha = 1;
+  c.save(); c.translate(x, y); c.rotate(a); c.scale(k, k);
+  c.fillStyle = white; c.beginPath(); c.moveTo(-300, 6); c.bezierCurveTo(-300, -86, -40, -96, 310, 24); c.bezierCurveTo(60, 34, -240, 62, -300, 6); c.fill();
+  c.save(); c.clip(); c.fillStyle = "#C9D9E2"; c.fillRect(-320, 14, 660, 60); c.fillStyle = red; c.fillRect(-300, -100, 60, 200); c.restore(); c.restore();
+  const f = Easing.easeOutCubic((local - 1.2) / 0.7);
+  arrow(x - 60 * k, y - 80 * k, -190 * k * f * (1 + 0.04 * Math.sin(t * 5)), 46 * k, red);
+}
+
+function speed(t, { scene, local, p }, area) {
+  const v = Easing.easeOutCubic(p * 1.15);
+  sky(t, 60 + 0, "#FFB84D", "#FFE3A3");
+  const road = area.bottom - 60;
+  c.fillStyle = "#3A4A5C"; c.fillRect(0, road, st.W, st.H - road);
+  // Distance is the integral of speed, so the runway accelerates smoothly.
+  const travel = 260 * local + 170 * local * local;
+  c.fillStyle = white; for (let i = -1; i < 9; i++) c.fillRect(i * 300 - (travel % 300), road + 26, 160, 14);
+  title(scene, local, area);
+  const k = st.isPortrait ? 1.05 : 1.3, x = area.cx - (st.isPortrait ? 0 : 160), y = road - 134 * k;
+  plane(x, y + Math.sin(t * 34) * 1.6 * v, k, -0.12 * smoothstep(0.72, 1, p), t);
+  arrow(x - 40, y - 90 * k, -(st.isPortrait ? 330 : 230) * v, 52, red);
+  const gx = st.isPortrait ? area.cx : area.right - 210, gy = st.isPortrait ? area.top + 620 : area.cy + 40, r = 180;
+  c.lineWidth = 34; c.lineCap = "butt"; c.strokeStyle = "rgba(27,43,60,.18)"; c.beginPath(); c.arc(gx, gy, r, Math.PI * 0.8, Math.PI * 2.2); c.stroke();
+  c.strokeStyle = red; c.beginPath(); c.arc(gx, gy, r, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * clamp(v))); c.stroke();
+  st.drawText(String(Math.round(280 * clamp(v))), gx, gy + 14, { size: 110, weight: 700, align: "center", family: "Arial, sans-serif", color: ink });
+  st.drawText("กม./ชม.", gx, gy + 14 /*unit*/, { size: 40, weight: 600, align: "center", family: font, color: ink });
+}
+
+function climb(t, { scene, local, p }, area) {
+  sky(t, 160, "#2CC7B0", "#C5F5EA");
+  title(scene, local, area, ink);
+  const k = st.isPortrait ? 1.05 : 1.45;
+  const x = lerp(area.left + 120, area.cx + 60, Easing.easeOutCubic(p * 1.4)), y = lerp(area.bottom - 60, area.cy + 90, Easing.easeOutCubic(p * 1.4)) + 10 * Math.sin(t * 1.6);
+  const f = Easing.easeOutCubic((local - 1) / 0.7);
+  arrow(x + 10, y - 86 * k, -170 * f, 46, red);
+  arrow(x + 10, y + 140 * k, 110 * f, 46, ink);
+  plane(x, y, k, -0.16 + 0.02 * Math.sin(t * 1.3), t);
+}
+
+const DRAW = [weight, wing, speed, climb];
+st.start((t) => {
+  const at = sceneAt(t);
+  const area = contentArea(st);
+  c.save();
+  DRAW[at.index % DRAW.length](t, at, area);
+  c.restore();
+  const next = S[at.index + 1];
+  const wipe = next ? smoothstep(next.start - 0.22, next.start, t) : 0;
+  const out = at.index ? 1 - smoothstep(0, 0.28, at.local) : 0;
+  c.fillStyle = red;
+  if (wipe > 0) c.fillRect(0, 0, st.W * wipe, st.H);
+  if (out > 0) c.fillRect(st.W * (1 - out), 0, st.W * out, st.H);
+});
+</script>
+</body>
+</html>

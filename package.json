@@ -37,6 +37,8 @@
   "scripts": {
     "render": "node core/render/render-video.mjs",
     "readcheck": "node core/render/readcheck.mjs",
+    "web": "node --env-file-if-exists=.env web/server.mjs",
+    "test:web": "node --test web/test/*.test.mjs",
     "serve": "node core/render/server.mjs",
     "gallery": "node core/render/server.mjs",
     "build:catalog": "node core/scripts/build-catalog.mjs",
@@ -49,6 +51,8 @@
     "test": "node core/tests/run-all-tests.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/ibm-plex-sans-thai": "^5.3.1",
     "playwright-core": "^1.50.0",
     "three": "^0.170.0"
   }

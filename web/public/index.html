@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Explainer Studio</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><img src="/icon.svg" alt="" width="26" height="26">Explainer Studio</a>
+  <nav aria-label="เมนูหลัก">
+    <a href="#/" data-nav="create">สร้างวิดีโอ</a>
+    <a href="#/videos" data-nav="videos">วิดีโอของฉัน</a>
+  </nav>
+</header>
+<p id="setup" class="notice" role="status" hidden></p>
+
+<main id="create" class="create" hidden>
+  <section class="gallery" aria-labelledby="gallery-title">
+    <div class="gallery-head">
+      <h1 id="gallery-title">เลือกสไตล์</h1>
+      <input id="search" type="search" placeholder="ค้นหา เช่น map, 3D, Vox" aria-label="ค้นหาสไตล์">
+    </div>
+    <div id="categories" class="categories" role="group" aria-label="หมวดของสไตล์"></div>
+    <div id="styles" class="styles"></div>
+    <p id="no-styles" class="empty" hidden>ไม่พบสไตล์ที่ค้นหา ลองใช้คำภาษาอังกฤษสั้นๆ</p>
+  </section>
+
+  <form id="form" class="composer" aria-label="ตั้งค่าวิดีโอ">
+    <div id="chosen" class="chosen" aria-live="polite"></div>
+
+    <fieldset class="segmented wide">
+      <legend>หัวข้อเรื่อง</legend>
+      <label><input type="radio" name="mode" value="own" checked><span>ตั้งเอง</span></label>
+      <label><input type="radio" name="mode" value="ai"><span>ให้ AI คิดให้</span></label>
+    </fieldset>
+
+    <div id="own">
+      <label class="field"><span>หัวข้อ</span>
+        <input name="topic" maxlength="200" placeholder="เช่น ทำไมเครื่องบินถึงบินได้" autocomplete="off"></label>
+      <label class="field"><span>รายละเอียดเพิ่มเติม <small>ไม่บังคับ</small></span>
+        <textarea name="brief" rows="3" maxlength="4000" placeholder="ประเด็นที่อยากให้พูดถึง ข้อมูล หรือบทความที่จะใช้"></textarea></label>
+    </div>
+
+    <div id="ai" hidden>
+      <label class="field"><span>แนวที่สนใจ <small>ไม่บังคับ</small></span>
+        <input name="hint" maxlength="300" placeholder="เช่น อวกาศ การเงิน ประวัติศาสตร์ไทย" autocomplete="off"></label>
+      <button type="button" id="suggest" class="secondary">ขอไอเดียหัวข้อ</button>
+      <div id="ideas" class="ideas" role="radiogroup" aria-label="หัวข้อที่ AI เสนอ"></div>
+      <p class="help">ถ้าไม่เลือกหัวข้อ AI จะเลือกเรื่องให้เองตอนสร้าง</p>
+    </div>
+
+    <fieldset class="segmented">
+      <legend>สัดส่วนภาพ</legend>
+      <label><input type="radio" name="aspect" value="16:9" checked><span>16:9 YouTube</span></label>
+      <label><input type="radio" name="aspect" value="9:16"><span>9:16 Shorts</span></label>
+    </fieldset>
+    <fieldset class="segmented">
+      <legend>ความยาวโดยประมาณ</legend>
+      <label><input type="radio" name="seconds" value="30"><span>30 วิ</span></label>
+      <label><input type="radio" name="seconds" value="45" checked><span>45 วิ</span></label>
+      <label><input type="radio" name="seconds" value="60"><span>60 วิ</span></label>
+      <label><input type="radio" name="seconds" value="90"><span>90 วิ</span></label>
+    </fieldset>
+    <div class="pair">
+      <label class="field"><span>ภาษา</span>
+        <select name="lang"><option value="th">ไทย</option><option value="en">อังกฤษ</option><option value="zh">จีน</option><option value="ja">ญี่ปุ่น</option></select></label>
+      <label class="field"><span>เสียงพากย์</span>
+        <select name="voice"><option value="female">หญิง</option><option value="male">ชาย</option><option value="none">ไม่พากย์</option></select></label>
+    </div>
+    <label class="check"><input type="checkbox" name="captions" checked> แสดงซับไตเติลในวิดีโอ</label>
+
+    <p id="form-error" class="error" role="alert" hidden></p>
+    <button class="primary" id="submit">สร้างวิดีโอ</button>
+  </form>
+</main>
+
+<main id="videos" class="page" hidden></main>
+<main id="job" class="page" hidden></main>
+
+<dialog id="preview" aria-label="ตัวอย่างสไตล์">
+  <div class="preview-head"><h2></h2><button type="button" class="secondary" data-close>ปิด</button></div>
+  <div class="frame"></div>
+  <p></p>
+</dialog>
+</body>
+</html>
